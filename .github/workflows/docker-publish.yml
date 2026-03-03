@@ -1,0 +1,64 @@
+
+name: Docker Publish (Backend & Frontend)
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ "v*", "release-*" ]
+
+permissions:
+  contents: read
+  packages: write  # required to push to GHCR
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_BACKEND: ${{ github.repository_owner }}/trading-backend
+  IMAGE_FRONTEND: ${{ github.repository_owner }}/trading-frontend
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Compute tags: :sha and :latest or :<tag>
+      - name: Prepare tags
+        id: prep
+        run: |
+          SHA_TAG=${GITHUB_SHA::7}
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            VERSION_TAG="${GITHUB_REF_NAME}"
+          else
+            VERSION_TAG="latest"
+          fi
+          echo "sha_tag=${SHA_TAG}" >> "$GITHUB_OUTPUT"
+          echo "version_tag=${VERSION_TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Backend image
+      - name: Build & Push Backend
+        uses: docker/build-push-action@v5
+        with:
+          context: ./backend
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_BACKEND }}:${{ steps.prep.outputs.sha_tag }}
+            ${{ env.REGISTRY }}/${{ env.IMAGE_BACKEND }}:${{ steps.prep.outputs.version_tag }}
+
+      # Frontend image
+      - name: Build & Push Frontend
+        uses: docker/build-push-action@v5
+        with:
+          context: ./frontend
+          push: true
+          build-args: |
+            VITE_BACKEND_URL=${{ vars.CD_VITE_BACKEND_URL || 'http://localhost:4000' }}
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_FRONTEND }}:${{ steps.prep.outputs.sha_tag }}
+            ${{ env.REGISTRY }}/${{ env.IMAGE_FRONTEND }}:${{ steps.prep.outputs.version_tag }}
