@@ -18,3 +18,25 @@ _A full‑stack, real‑time trading application with authentication, alerts, ch
 - Works in localhost or production
 
 ---
+
+## 📁 Folder Structure
+
+```
+trading-dashboard/
+├── backend/
+│   ├── src/
+│   │   ├── server.ts
+│   │   ├── websocket.ts
+│   │   ├── marketData.ts
+│   │   ├── alerts.ts
+│   │   ├── middleware/auth.ts
+│   │   ├── routes/
+│   │   │   ├── auth.ts
+│   │   │   ├── tickers.ts
+│   │   │   ├── history.ts
+│   │   │   └── alerts.ts
+│   │   └── types/PriceUpdate.ts
+│   ├── package.json
+│   ├── Dockerfile
+│   └── tsconfig.json
+│
